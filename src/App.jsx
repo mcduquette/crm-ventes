@@ -106,7 +106,7 @@ function LeadModal({ lead, onClose, onSave }) {
               <label className="form-label">Vendeur</label>
               <select className="form-select" value={form.vendeur} onChange={e => set('vendeur', e.target.value)}>
                 <option>Émilie</option>
-                <option>Autre vendeur</option>
+                <option>Marie-Claude</option>
               </select>
             </div>
             <div className="form-group">
@@ -171,7 +171,7 @@ function RappelModal({ leads, onClose, onSave }) {
               <label className="form-label">Vendeur</label>
               <select className="form-select" value={form.vendeur} onChange={e => set('vendeur', e.target.value)}>
                 <option>Émilie</option>
-                <option>Autre vendeur</option>
+                <option>Marie-Claude</option>
               </select>
             </div>
           </div>
@@ -405,8 +405,10 @@ function Rappels({ rappels, leads, onAddRappel, onComplete, onDelete }) {
 
 // ---- PERFORMANCE ----
 function Performance({ leads }) {
-  const vendeurs = ['Émilie', 'Autre vendeur']
-  const objectifs = { 'Émilie': 25000, 'Autre vendeur': 20000 }
+  const vendeurs = ['Émilie', 'Marie-Claude']
+  const objectifs = { 'Émilie': 33000, 'Marie-Claude': 50000 }
+  const seuils = { 'Émilie': 23400, 'Marie-Claude': null }
+  const roles = { 'Émilie': 'Représentante des ventes', 'Marie-Claude': 'Présidente — Ventes & Administration' }
 
   const statsVendeur = (v) => {
     const leadsV = leads.filter(l => l.vendeur === v)
@@ -445,16 +447,29 @@ function Performance({ leads }) {
           const s = statsVendeur(v)
           const initials = v.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
           const avatarCls = i === 0 ? 'avatar-pink' : 'avatar-blue'
+          const seuil = seuils[v]
+          const seuilPct = seuil ? Math.min(100, Math.round((s.total / seuil) * 100)) : null
           return (
             <div key={v} className="perf-card">
               <div className="perf-header">
                 <div className={`avatar ${avatarCls}`}>{initials}</div>
                 <div>
                   <div className="perf-name">{v}</div>
-                  <div className="perf-role">Représentant(e) des ventes</div>
+                  <div className="perf-role">{roles[v]}</div>
                 </div>
               </div>
 
+              {seuil && (
+                <div style={{ marginBottom: 14, padding: '10px 12px', background: s.total >= seuil ? 'var(--green-bg)' : 'var(--amber-bg)', borderRadius: 'var(--radius-sm)', border: `1px solid ${s.total >= seuil ? '#b8dfc5' : '#f0c96a'}` }}>
+                  <div style={{ fontSize: 11, fontWeight: 500, color: s.total >= seuil ? 'var(--green)' : 'var(--amber)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
+                    {s.total >= seuil ? '✓ Seuil de rentabilité atteint' : '⚠ Seuil de rentabilité non atteint'}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-2)' }}>{formatMoney(s.total)} / {formatMoney(seuil)} requis ce mois</div>
+                  <div style={{ marginTop: 6, height: 4, background: 'rgba(0,0,0,0.08)', borderRadius: 2, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${seuilPct}%`, background: s.total >= seuil ? 'var(--green)' : 'var(--amber)', borderRadius: 2 }} />
+                  </div>
+                </div>
+              )}
               <div className="progress-row">
                 <div className="progress-label"><span>Objectif mensuel</span><span>{formatMoney(s.total)} / {formatMoney(s.obj)}</span></div>
                 <div className="progress-track"><div className="progress-fill fill-green" style={{ width: `${s.pct}%` }} /></div>
@@ -484,9 +499,50 @@ function Performance({ leads }) {
 
       {leads.filter(l => l.etape === 'gagne').length === 0 && (
         <div style={{ marginTop: 16, padding: '14px 16px', background: 'var(--amber-bg)', border: '1px solid #f0c96a', borderRadius: 'var(--radius)', fontSize: 13, color: 'var(--amber)' }}>
-          Aucune vente conclue pour l'instant — les métriques de performance s'afficheront dès les premiers gains.
+          Aucune vente conclue pour l'instant — les métriques s'afficheront dès les premiers gains.
         </div>
       )}
+
+      {/* Grille de performance Émilie */}
+      <div style={{ marginTop: 20, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '16px 20px' }}>
+        <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Grille de performance — Émilie</div>
+        <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 12 }}>Base garantie : 12 500 $/mois (clients MC) · Prospection requise : 20 500 $/mois en nouveaux clients</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+          {[
+            { zone: '🔴 Perte', mensuel: '< 23 400 $', annuel: '< 280 000 $', desc: 'Coûte plus qu\'elle rapporte', bg: '#fdecea', color: '#c0392b' },
+            { zone: '🟠 Minimal', mensuel: '23 400 $', annuel: '280 000 $', desc: 'Couvre son coût — poste non performant', bg: '#fff3e0', color: '#e65100' },
+            { zone: '🟡 Acceptable', mensuel: '29 200 $', annuel: '350 000 $', desc: 'Seuil poste performant', bg: '#fffde7', color: '#f57f17' },
+            { zone: '🟢 Objectif', mensuel: '33 000 $', annuel: '396 000 $', desc: 'Objectif atteint ✓', bg: 'var(--green-bg)', color: 'var(--green)' },
+            { zone: '🚀 Bonus', mensuel: '45 000 $+', annuel: '540 000 $+', desc: 'Commission 19% à réviser dans 1 an', bg: '#e8f1fb', color: 'var(--blue)' },
+          ].map(g => (
+            <div key={g.zone} style={{ background: g.bg, borderRadius: 'var(--radius-sm)', padding: '10px 12px', border: `1px solid ${g.color}33` }}>
+              <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 4, color: g.color }}>{g.zone}</div>
+              <div style={{ fontSize: 12, fontWeight: 500 }}>{g.mensuel}/mois</div>
+              <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>{g.annuel}/an</div>
+              <div style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 4, lineHeight: 1.4 }}>{g.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Commission Marie-Claude */}
+      <div style={{ marginTop: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '16px 20px' }}>
+        <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Suivi commission — Marie-Claude</div>
+        <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 12 }}>Commissions trackées mais non versées → alimentent le fonds de roulement (objectif 50 000 $)</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          {[
+            { label: 'Clients existants', taux: '8% sur profit brut', desc: 'Votre portefeuille impression + promotionnel' },
+            { label: 'Nouveaux clients', taux: '12% sur profit brut', desc: 'Clients que vous apportez personnellement' },
+            { label: 'Fonds de roulement', taux: 'Objectif 50 000 $', desc: 'Commissions accumulées non versées' },
+          ].map(c => (
+            <div key={c.label} style={{ background: 'var(--bg)', borderRadius: 'var(--radius-sm)', padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--blue)', marginBottom: 4 }}>{c.label}</div>
+              <div style={{ fontSize: 13, fontWeight: 500 }}>{c.taux}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 4, lineHeight: 1.4 }}>{c.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -657,7 +713,7 @@ export default function App() {
     <div className="app-layout">
       <aside className="sidebar">
         <div className="sidebar-logo">
-          <h1>CRM Ventes</h1>
+          <img src="/triton-logo.png" alt="Triton" style={{ width: 130, height: 'auto', display: 'block', marginBottom: 6 }} />
           <span>Département des ventes</span>
         </div>
         <nav className="sidebar-nav">
